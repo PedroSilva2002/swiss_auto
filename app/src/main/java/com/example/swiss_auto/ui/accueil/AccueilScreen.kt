@@ -39,16 +39,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.swiss_auto.R
 import com.example.swiss_auto.data.ProductRepository
+import com.example.swiss_auto.ui.panier.PanierScreen
 import java.math.BigDecimal
 
 private val Ink = Color(0xFF20242A)
-private val Muted = Color(0xFF545B65)
+internal val Muted = Color(0xFF545B65)
 private val Border = Color(0xFFDCE0E5)
-private val IconBackground = Color(0xFFE8EBEF)
-private val Tile = Color(0xFFF4F5F7)
+internal val IconBackground = Color(0xFFE8EBEF)
+internal val Tile = Color(0xFFF4F5F7)
 private val SwissRed = Color(0xFFC8102E)
 
 private data class Category(val id: String, val label: String, @DrawableRes val icon: Int)
@@ -76,8 +78,9 @@ private val vehicles = listOf(
     Vehicle("toyota-corolla-2020", "Toyota", "Corolla", "2020", "1.8 Hybride"),
 )
 
-private enum class Panel { Catalogue, Cart, Notifications, Barcode }
+private enum class Panel { Catalogue, Notifications, Barcode }
 private const val ACCUEIL_ROUTE = "accueil"
+private const val CART_ROUTE = "panier"
 private const val VEHICLES_ROUTE = "vehicules"
 private const val ADD_VEHICLE_ROUTE = "vehicules/ajouter"
 
@@ -89,6 +92,8 @@ fun AccueilScreen() {
     var search by rememberSaveable { mutableStateOf("") }
     var panel by rememberSaveable { mutableStateOf<Panel?>(null) }
     val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val cartActive = backStackEntry?.destination?.route == CART_ROUTE
     var savedVehicleIds by rememberSaveable { mutableStateOf(arrayListOf(vehicles.first().id)) }
     val vehicle = vehicles.find { it.id == vehicleId }
     val focus = LocalFocusManager.current
@@ -106,7 +111,6 @@ fun AccueilScreen() {
         focus.clearFocus()
         categoryId = category
         search = term.trim()
-        goHome()
         panel = Panel.Catalogue
     }
 
@@ -115,9 +119,21 @@ fun AccueilScreen() {
         contentColor = Ink,
         bottomBar = {
             HomeNavigation(
+                cartActive = cartActive,
                 onHome = ::goHome,
-                onCatalogue = { openCatalogue() },
-                onCart = { panel = Panel.Cart },
+                onCatalogue = {
+                    if (!cartActive) goHome()
+                    openCatalogue()
+                },
+                onCart = {
+                    if (!cartActive) {
+                        focus.clearFocus()
+                        navController.navigate(CART_ROUTE) {
+                            popUpTo(ACCUEIL_ROUTE)
+                            launchSingleTop = true
+                        }
+                    }
+                },
             )
         },
     ) { insets ->
@@ -138,6 +154,11 @@ fun AccueilScreen() {
                         onCatalogue = ::openCatalogue,
                         onBarcode = { panel = Panel.Barcode },
                     )
+                }
+            }
+            composable(CART_ROUTE) {
+                PageContent(::goHome, onNotifications = { panel = Panel.Notifications }) {
+                    PanierScreen(onExplore = { openCatalogue() })
                 }
             }
             composable(VEHICLES_ROUTE) {
@@ -177,11 +198,11 @@ fun AccueilScreen() {
             categoryId, search, vehicle,
             onVehicle = {
                 panel = null
+                goHome()
                 openVehicles()
             },
             onDismiss = { panel = null },
         )
-        Panel.Cart -> MessageDialog("Panier", "Votre panier est vide.") { panel = null }
         Panel.Notifications -> MessageDialog("Notifications", "Aucune notification.") { panel = null }
         Panel.Barcode -> MessageDialog(
             "Code-barres",
@@ -254,19 +275,24 @@ private fun ColumnScope.AccueilContent(
 
     Spacer(Modifier.height(32.dp))
     Spacer(Modifier.weight(1f))
+    CatalogueButton("Voir le catalogue") { onCatalogue(null, "") }
+    Spacer(Modifier.height(38.dp))
+}
+
+@Composable
+internal fun CatalogueButton(label: String, onClick: () -> Unit) {
     Box(
         Modifier.fillMaxWidth().height(48.dp)
             .clip(RoundedCornerShape(12.dp)).background(SwissRed)
-            .clickable(role = Role.Button) { onCatalogue(null, "") },
+            .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        HomeText("Voir le catalogue", 15, bold = true, color = Color.White)
+        HomeText(label, 15, bold = true, color = Color.White)
         DesignIcon(
             R.drawable.ic_accueil_catalogue_arrow,
             modifier = Modifier.align(Alignment.CenterEnd).padding(end = 17.dp),
         )
     }
-    Spacer(Modifier.height(38.dp))
 }
 
 @Composable
@@ -484,13 +510,18 @@ private fun CategoryCard(category: Category, modifier: Modifier, onClick: () -> 
 }
 
 @Composable
-private fun HomeNavigation(onHome: () -> Unit, onCatalogue: () -> Unit, onCart: () -> Unit) {
+private fun HomeNavigation(
+    cartActive: Boolean,
+    onHome: () -> Unit,
+    onCatalogue: () -> Unit,
+    onCart: () -> Unit,
+) {
     Column(Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding()) {
         HorizontalDivider(color = Border)
         Row(Modifier.fillMaxWidth().height(66.dp).selectableGroup()) {
-            HomeTab("Accueil", R.drawable.ic_accueil_home, true, Modifier.weight(1f), onHome)
+            HomeTab("Accueil", R.drawable.ic_accueil_home, !cartActive, Modifier.weight(1f), onHome)
             HomeTab("Catalogue", R.drawable.ic_accueil_catalogue, false, Modifier.weight(1f), onCatalogue)
-            HomeTab("Panier", R.drawable.ic_accueil_cart, false, Modifier.weight(1f), onCart)
+            HomeTab("Panier", R.drawable.ic_accueil_cart, cartActive, Modifier.weight(1f), onCart)
         }
     }
 }
@@ -508,7 +539,7 @@ private fun HomeTab(label: String, @DrawableRes icon: Int, active: Boolean, modi
             ),
             contentAlignment = Alignment.Center,
         ) {
-            DesignIcon(icon)
+            Icon(painterResource(icon), contentDescription = null, tint = if (active) Color.White else Muted)
         }
         Spacer(Modifier.height(4.dp))
         HomeText(label, 11, bold = active, color = if (active) Ink else Color(0xFF606872))
@@ -558,12 +589,12 @@ private fun MessageDialog(title: String, message: String, onDismiss: () -> Unit)
 }
 
 @Composable
-private fun DesignIcon(@DrawableRes icon: Int, description: String? = null, modifier: Modifier = Modifier) {
+internal fun DesignIcon(@DrawableRes icon: Int, description: String? = null, modifier: Modifier = Modifier) {
     Image(painterResource(icon), contentDescription = description, modifier = modifier)
 }
 
 @Composable
-private fun HomeText(
+internal fun HomeText(
     text: String,
     size: Int,
     modifier: Modifier = Modifier,
