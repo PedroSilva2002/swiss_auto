@@ -1,0 +1,66 @@
+[
+  {
+    "id": "front-brake-discs",
+    "categoryId": "freinage",
+    "name": "Disques de frein avant",
+    "brand": "Brembo",
+    "priceMinorUnits": 18990,
+    "currency": "CHF",
+    "compatibleVehicleIds": [
+      "lexus-is-f-2008"
+    ]
+  },
+  {
+    "id": "engine-oil-5w30",
+    "categoryId": "vidange",
+    "name": "Huile moteur 5W-30",
+    "brand": "Castrol EDGE",
+    "priceMinorUnits": 5490,
+    "currency": "CHF",
+    "compatibleVehicleIds": [
+      "toyota-corolla-2020"
+    ]
+  },
+  {
+    "id": "engine-air-filter",
+    "categoryId": "filtres",
+    "name": "Filtre à air moteur",
+    "brand": "MANN-FILTER",
+    "priceMinorUnits": 3490,
+    "currency": "CHF",
+    "compatibleVehicleIds": [
+      "lexus-is-f-2008"
+    ]
+  },
+  {
+    "id": "spark-plug",
+    "categoryId": "allumage",
+    "name": "Bougie d'allumage",
+    "brand": "Denso",
+    "priceMinorUnits": 1990,
+    "currency": "CHF",
+    "compatibleVehicleIds": []
+  },
+  {
+    "id": "front-brake-pads",
+    "categoryId": "freinage",
+    "name": "Plaquettes de frein avant",
+    "brand": "Brembo",
+    "priceMinorUnits": 12990,
+    "currency": "CHF",
+    "compatibleVehicleIds": [
+      "lexus-is-f-2008"
+    ]
+  },
+  {
+    "id": "rear-brake-discs",
+    "categoryId": "freinage",
+    "name": "Disques de frein arrière",
+    "brand": "Brembo",
+    "priceMinorUnits": 15990,
+    "currency": "CHF",
+    "compatibleVehicleIds": [
+      "lexus-is-f-2008"
+    ]
+  }
+]
