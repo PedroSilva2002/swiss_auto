@@ -9,6 +9,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.swiss_auto.R
+import com.example.swiss_auto.data.Product
+import com.example.swiss_auto.ui.catalogue.prixCatalogue
 import com.example.swiss_auto.ui.accueil.CatalogueButton
 import com.example.swiss_auto.ui.accueil.DesignIcon
 import com.example.swiss_auto.ui.accueil.HomeText
@@ -17,11 +19,26 @@ import com.example.swiss_auto.ui.accueil.Muted
 import com.example.swiss_auto.ui.accueil.Tile
 
 @Composable
-internal fun ColumnScope.PanierScreen(onExplore: () -> Unit) {
+internal fun ColumnScope.PanierScreen(onExplore: () -> Unit, produitsAjoutes: List<Product> = emptyList()) {
     Spacer(Modifier.height(14.dp))
     HomeText("Mon panier", 29, bold = true, lineHeight = 34)
     Spacer(Modifier.height(5.dp))
     HomeText("Retrouvez vos pièces sélectionnées", 14, color = Muted)
+    // Raccord minimal avec le catalogue : le panier vide reste inchangé.
+    if (produitsAjoutes.isNotEmpty()) {
+        Spacer(Modifier.height(20.dp))
+        produitsAjoutes.distinctBy { it.id }.forEach { produit ->
+            val quantite = produitsAjoutes.count { it.id == produit.id }
+            HomeText("$quantite × ${produit.name}", 16, bold = true)
+            HomeText(prixCatalogue(produit.priceMinorUnits * quantite, produit.currency), 14, color = Muted)
+            Spacer(Modifier.height(12.dp))
+        }
+        HomeText("Total : ${prixCatalogue(produitsAjoutes.sumOf { it.priceMinorUnits }, "CHF")}", 18, bold = true)
+        Spacer(Modifier.height(20.dp))
+        CatalogueButton("Explorer le catalogue", onClick = onExplore)
+        Spacer(Modifier.height(16.dp))
+        return
+    }
     Spacer(Modifier.height(70.dp))
     Box(
         Modifier.align(Alignment.CenterHorizontally).size(112.dp).background(Tile, CircleShape),

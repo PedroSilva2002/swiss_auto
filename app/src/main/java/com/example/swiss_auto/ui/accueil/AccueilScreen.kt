@@ -44,7 +44,7 @@ import androidx.navigation.compose.rememberNavController
 import com.example.swiss_auto.R
 import com.example.swiss_auto.data.ProductRepository
 import com.example.swiss_auto.ui.panier.PanierScreen
-import java.math.BigDecimal
+import com.example.swiss_auto.ui.catalogue.CatalogueScreen
 
 private val Ink = Color(0xFF20242A)
 internal val Muted = Color(0xFF545B65)
@@ -53,9 +53,9 @@ internal val IconBackground = Color(0xFFE8EBEF)
 internal val Tile = Color(0xFFF4F5F7)
 private val SwissRed = Color(0xFFC8102E)
 
-private data class Category(val id: String, val label: String, @DrawableRes val icon: Int)
+internal data class Category(val id: String, val label: String, @DrawableRes val icon: Int)
 
-private val categories = listOf(
+internal val categories = listOf(
     Category("freinage", "Freinage", R.drawable.ic_accueil_brakes),
     Category("vidange", "Vidange", R.drawable.ic_accueil_oil),
     Category("suspension", "Suspension", R.drawable.ic_accueil_suspension),
@@ -66,7 +66,7 @@ private val categories = listOf(
     Category("climatisation", "Climatisation", R.drawable.ic_accueil_climate),
 )
 
-private data class Vehicle(
+internal data class Vehicle(
     val id: String, val make: String, val model: String, val year: String, val engine: String,
 ) {
     val name get() = "$make $model"
@@ -78,9 +78,10 @@ private val vehicles = listOf(
     Vehicle("toyota-corolla-2020", "Toyota", "Corolla", "2020", "1.8 Hybride"),
 )
 
-private enum class Panel { Catalogue, Notifications, Barcode }
+private enum class Panel { Notifications, Barcode }
 private const val ACCUEIL_ROUTE = "accueil"
 private const val CART_ROUTE = "panier"
+private const val CATALOGUE_ROUTE = "catalogue"
 private const val VEHICLES_ROUTE = "vehicules"
 private const val ADD_VEHICLE_ROUTE = "vehicules/ajouter"
 
@@ -90,10 +91,16 @@ fun AccueilScreen() {
     var vehicleId by rememberSaveable { mutableStateOf<String?>(null) }
     var categoryId by rememberSaveable { mutableStateOf<String?>(null) }
     var search by rememberSaveable { mutableStateOf("") }
+    var marque by rememberSaveable { mutableStateOf("") }
+    var tri by rememberSaveable { mutableStateOf("") }
+    var panierIds by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    val assets = LocalContext.current.assets
+    val produits = remember(assets) { ProductRepository(assets).loadProducts() }
     var panel by rememberSaveable { mutableStateOf<Panel?>(null) }
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val cartActive = backStackEntry?.destination?.route == CART_ROUTE
+    val catalogueActive = backStackEntry?.destination?.route == CATALOGUE_ROUTE
     var savedVehicleIds by rememberSaveable { mutableStateOf(arrayListOf(vehicles.first().id)) }
     val vehicle = vehicles.find { it.id == vehicleId }
     val focus = LocalFocusManager.current
@@ -111,7 +118,12 @@ fun AccueilScreen() {
         focus.clearFocus()
         categoryId = category
         search = term.trim()
-        panel = Panel.Catalogue
+        marque = ""
+        tri = ""
+        navController.navigate(CATALOGUE_ROUTE) {
+            popUpTo(ACCUEIL_ROUTE)
+            launchSingleTop = true
+        }
     }
 
     Scaffold(
@@ -120,11 +132,10 @@ fun AccueilScreen() {
         bottomBar = {
             HomeNavigation(
                 cartActive = cartActive,
+                catalogueActive = catalogueActive,
+                nombreArticles = panierIds.size,
                 onHome = ::goHome,
-                onCatalogue = {
-                    if (!cartActive) goHome()
-                    openCatalogue()
-                },
+                onCatalogue = { if (!catalogueActive) openCatalogue() },
                 onCart = {
                     if (!cartActive) {
                         focus.clearFocus()
@@ -156,9 +167,34 @@ fun AccueilScreen() {
                     )
                 }
             }
+            composable(CATALOGUE_ROUTE) {
+                Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+                    Spacer(Modifier.height(12.dp))
+                    SwissAutoHeader(::goHome, onNotifications = { panel = Panel.Notifications })
+                    CatalogueScreen(
+                        produits = produits,
+                        categorieId = categoryId,
+                        recherche = search,
+                        vehicule = vehicle,
+                        marque = marque,
+                        tri = tri,
+                        onCategorie = { categoryId = it },
+                        onRecherche = { search = it },
+                        onMarque = { marque = it },
+                        onTri = { tri = it },
+                        onVehicule = ::openVehicles,
+                        onCodeBarres = { panel = Panel.Barcode },
+                        onRetour = { focus.clearFocus(); navController.popBackStack() },
+                        onAjouter = { panierIds = ArrayList(panierIds + it.id) }
+                    )
+                }
+            }
             composable(CART_ROUTE) {
                 PageContent(::goHome, onNotifications = { panel = Panel.Notifications }) {
-                    PanierScreen(onExplore = { openCatalogue() })
+                    PanierScreen(
+                        onExplore = { openCatalogue() },
+                        produitsAjoutes = panierIds.mapNotNull { id -> produits.find { it.id == id } }
+                    )
                 }
             }
             composable(VEHICLES_ROUTE) {
@@ -168,7 +204,7 @@ fun AccueilScreen() {
                         selectedId = vehicleId,
                         onSelect = {
                             vehicleId = it.id
-                            goHome()
+                            navController.popBackStack()
                         },
                         onRemove = {
                             savedVehicleIds = ArrayList(savedVehicleIds - it.id)
@@ -194,15 +230,6 @@ fun AccueilScreen() {
     }
 
     when (panel) {
-        Panel.Catalogue -> CatalogueDialog(
-            categoryId, search, vehicle,
-            onVehicle = {
-                panel = null
-                goHome()
-                openVehicles()
-            },
-            onDismiss = { panel = null },
-        )
         Panel.Notifications -> MessageDialog("Notifications", "Aucune notification.") { panel = null }
         Panel.Barcode -> MessageDialog(
             "Code-barres",
@@ -442,7 +469,11 @@ private fun VehicleAction(label: String, primary: Boolean, onClick: () -> Unit) 
 }
 
 @Composable
-private fun SearchField(query: String, onChange: (String) -> Unit, onSearch: () -> Unit, onBarcode: () -> Unit) {
+internal fun SearchField(
+    query: String, onChange: (String) -> Unit, onSearch: () -> Unit, onBarcode: () -> Unit,
+    placeholder: String = "Rechercher une pièce, une référence..."
+) {
+    val focus = LocalFocusManager.current
     Row(
         Modifier.fillMaxWidth().height(44.dp).border(1.dp, Border, RoundedCornerShape(11.dp))
             .padding(start = 11.dp, end = 6.dp),
@@ -458,11 +489,11 @@ private fun SearchField(query: String, onChange: (String) -> Unit, onSearch: () 
             textStyle = TextStyle(color = Ink, fontSize = 12.sp),
             cursorBrush = SolidColor(SwissRed),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+            keyboardActions = KeyboardActions(onSearch = { focus.clearFocus(); onSearch() }),
             decorationBox = { input ->
                 Box(Modifier.fillMaxWidth()) {
                     if (query.isEmpty()) {
-                        HomeText("Rechercher une pièce, une référence...", 12, color = Muted, singleLine = true)
+                        HomeText(placeholder, 12, color = Muted, singleLine = true)
                     }
                     input()
                 }
@@ -512,6 +543,8 @@ private fun CategoryCard(category: Category, modifier: Modifier, onClick: () -> 
 @Composable
 private fun HomeNavigation(
     cartActive: Boolean,
+    catalogueActive: Boolean,
+    nombreArticles: Int,
     onHome: () -> Unit,
     onCatalogue: () -> Unit,
     onCart: () -> Unit,
@@ -519,15 +552,15 @@ private fun HomeNavigation(
     Column(Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding()) {
         HorizontalDivider(color = Border)
         Row(Modifier.fillMaxWidth().height(66.dp).selectableGroup()) {
-            HomeTab("Accueil", R.drawable.ic_accueil_home, !cartActive, Modifier.weight(1f), onHome)
-            HomeTab("Catalogue", R.drawable.ic_accueil_catalogue, false, Modifier.weight(1f), onCatalogue)
-            HomeTab("Panier", R.drawable.ic_accueil_cart, cartActive, Modifier.weight(1f), onCart)
+            HomeTab("Accueil", R.drawable.ic_accueil_home, !cartActive && !catalogueActive, Modifier.weight(1f), onHome)
+            HomeTab("Catalogue", R.drawable.ic_accueil_catalogue, catalogueActive, Modifier.weight(1f), onCatalogue)
+            HomeTab("Panier", R.drawable.ic_accueil_cart, cartActive, Modifier.weight(1f), onCart, nombreArticles)
         }
     }
 }
 
 @Composable
-private fun HomeTab(label: String, @DrawableRes icon: Int, active: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun HomeTab(label: String, @DrawableRes icon: Int, active: Boolean, modifier: Modifier, onClick: () -> Unit, nombreArticles: Int = 0) {
     Column(
         modifier.fillMaxHeight().selectable(active, role = Role.Tab, onClick = onClick).padding(top = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -540,42 +573,19 @@ private fun HomeTab(label: String, @DrawableRes icon: Int, active: Boolean, modi
             contentAlignment = Alignment.Center,
         ) {
             Icon(painterResource(icon), contentDescription = null, tint = if (active) Color.White else Muted)
+            if (nombreArticles > 0) {
+                Box(
+                    Modifier.align(Alignment.TopEnd).size(17.dp)
+                        .background(SwissRed, RoundedCornerShape(9.dp)).border(1.dp, Color.White, RoundedCornerShape(9.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    HomeText(if (nombreArticles > 99) "99+" else nombreArticles.toString(), 9, bold = true, color = Color.White)
+                }
+            }
         }
         Spacer(Modifier.height(4.dp))
         HomeText(label, 11, bold = active, color = if (active) Ink else Color(0xFF606872))
     }
-}
-
-@Composable
-private fun CatalogueDialog(
-    categoryId: String?,
-    query: String,
-    vehicle: Vehicle?,
-    onVehicle: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val assets = LocalContext.current.assets
-    val products = remember(assets) { ProductRepository(assets).loadProducts() }
-    val matching = products.filter { product ->
-        (categoryId == null || product.categoryId == categoryId) &&
-            (vehicle == null || vehicle.id in product.compatibleVehicleIds) &&
-            listOf(product.name, product.brand, product.id).any { it.contains(query, ignoreCase = true) }
-    }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(categories.find { it.id == categoryId }?.label ?: "Catalogue") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                VehicleCard(vehicle, onVehicle)
-                if (matching.isEmpty()) Text("Aucune pièce trouvée.")
-                matching.forEach { product ->
-                    val amount = BigDecimal.valueOf(product.priceMinorUnits.toLong(), 2).toPlainString()
-                    Text("${product.name}\n${product.brand} · $amount ${product.currency}")
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Fermer") } },
-    )
 }
 
 @Composable
