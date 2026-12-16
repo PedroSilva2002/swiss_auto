@@ -210,13 +210,7 @@ private fun BoutonOption(titre: String, icone: Int, onClick: () -> Unit) {
 
 @Composable
 private fun CarteProduit(produit: Product, vehicule: Vehicle?, onAjouter: () -> Unit) {
-    val icone = when (produit.id) {
-        "front-brake-pads" -> R.drawable.catalogue_plaquettes
-        "engine-oil-5w30" -> R.drawable.catalogue_huile
-        "engine-air-filter" -> R.drawable.catalogue_filtre_air
-        "spark-plug" -> R.drawable.catalogue_bougie
-        else -> R.drawable.catalogue_disque
-    }
+    val icone = productIcon(produit)
     Card(
         modifier = Modifier.fillMaxWidth().heightIn(min = 128.dp),
         shape = RoundedCornerShape(12.dp),
@@ -254,4 +248,12 @@ private fun CarteProduit(produit: Product, vehicule: Vehicle?, onAjouter: () -> 
             }
         }
     }
+}
+
+internal fun productIcon(produit: Product): Int = when (produit.id) {
+    "front-brake-pads" -> R.drawable.catalogue_plaquettes
+    "engine-oil-5w30" -> R.drawable.catalogue_huile
+    "engine-air-filter" -> R.drawable.catalogue_filtre_air
+    "spark-plug" -> R.drawable.catalogue_bougie
+    else -> R.drawable.catalogue_disque
 }

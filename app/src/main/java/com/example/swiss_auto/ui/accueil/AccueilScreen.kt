@@ -44,6 +44,8 @@ import androidx.navigation.compose.rememberNavController
 import com.example.swiss_auto.R
 import com.example.swiss_auto.data.ProductRepository
 import com.example.swiss_auto.ui.panier.PanierScreen
+import com.example.swiss_auto.ui.panier.CartStep
+import com.example.swiss_auto.ui.panier.removeCartProduct
 import com.example.swiss_auto.ui.catalogue.CatalogueScreen
 
 private val Ink = Color(0xFF20242A)
@@ -51,7 +53,7 @@ internal val Muted = Color(0xFF545B65)
 private val Border = Color(0xFFDCE0E5)
 internal val IconBackground = Color(0xFFE8EBEF)
 internal val Tile = Color(0xFFF4F5F7)
-private val SwissRed = Color(0xFFC8102E)
+internal val SwissRed = Color(0xFFC8102E)
 
 internal data class Category(val id: String, val label: String, @DrawableRes val icon: Int)
 
@@ -94,6 +96,7 @@ fun AccueilScreen() {
     var marque by rememberSaveable { mutableStateOf("") }
     var tri by rememberSaveable { mutableStateOf("") }
     var panierIds by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    var cartStep by rememberSaveable { mutableStateOf(CartStep.Cart) }
     val assets = LocalContext.current.assets
     val produits = remember(assets) { ProductRepository(assets).loadProducts() }
     var panel by rememberSaveable { mutableStateOf<Panel?>(null) }
@@ -137,6 +140,7 @@ fun AccueilScreen() {
                 onHome = ::goHome,
                 onCatalogue = { if (!catalogueActive) openCatalogue() },
                 onCart = {
+                    cartStep = CartStep.Cart
                     if (!cartActive) {
                         focus.clearFocus()
                         navController.navigate(CART_ROUTE) {
@@ -190,10 +194,22 @@ fun AccueilScreen() {
                 }
             }
             composable(CART_ROUTE) {
-                PageContent(::goHome, onNotifications = { panel = Panel.Notifications }) {
+                Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+                    Spacer(Modifier.height(12.dp))
+                    SwissAutoHeader(::goHome, onNotifications = { panel = Panel.Notifications })
                     PanierScreen(
+                        step = cartStep,
+                        products = produits,
+                        productIds = panierIds,
+                        vehicle = vehicle,
                         onExplore = { openCatalogue() },
-                        produitsAjoutes = panierIds.mapNotNull { id -> produits.find { it.id == id } }
+                        onRemove = { id -> panierIds = removeCartProduct(panierIds, id) },
+                        onReview = { cartStep = CartStep.Review },
+                        onReturn = { cartStep = CartStep.Cart },
+                        onPay = {
+                            panierIds = arrayListOf()
+                            cartStep = CartStep.Confirmed
+                        }
                     )
                 }
             }
