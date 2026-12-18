@@ -25,13 +25,12 @@ import com.example.swiss_auto.ui.accueil.DesignIcon
 import com.example.swiss_auto.ui.accueil.SearchField
 import com.example.swiss_auto.ui.accueil.Vehicle
 import com.example.swiss_auto.ui.accueil.categories
-
-private val rouge = Color(0xFFC8102E)
-private val noir = Color(0xFF20242A)
-private val gris = Color(0xFF545B65)
-private val grisClair = Color(0xFFF4F5F7)
-private val fondIcone = Color(0xFFE8EBEF)
-private val bordure = Color(0xFFDCE0E5)
+import com.example.swiss_auto.ui.theme.Border
+import com.example.swiss_auto.ui.theme.CardSurface
+import com.example.swiss_auto.ui.theme.IconBackground
+import com.example.swiss_auto.ui.theme.Ink
+import com.example.swiss_auto.ui.theme.Muted
+import com.example.swiss_auto.ui.theme.SwissRed
 
 @Composable
 internal fun ColumnScope.CatalogueScreen(
@@ -59,19 +58,12 @@ internal fun ColumnScope.CatalogueScreen(
     Spacer(Modifier.height(14.dp))
     Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(32.dp, 44.dp).clickable { onRetour() }, contentAlignment = Alignment.CenterStart) {
-            Text("<", fontSize = 22.sp, color = gris)
+            Text("<", fontSize = 22.sp, color = Muted)
         }
         Spacer(Modifier.width(4.dp))
-        Text(titre, fontSize = 29.sp, fontWeight = FontWeight.Bold, color = noir)
+        Text(titre, fontSize = 29.sp, fontWeight = FontWeight.Bold, color = Ink)
     }
-    if (categorie == null) {
-        Spacer(Modifier.height(10.dp))
-        Text(
-            if (vehicule == null) "Toutes les pièces du catalogue" else "Pièces compatibles avec votre véhicule",
-            fontSize = 14.sp, color = gris
-        )
-    }
-    Spacer(Modifier.height(if (categorie == null) 12.dp else 24.dp))
+    Spacer(Modifier.height(12.dp))
     SearchField(
         recherche, onRecherche, {}, onCodeBarres,
         placeholder = if (categorie == null) "Rechercher une pièce, une référence..." else "Rechercher dans $titre..."
@@ -92,7 +84,7 @@ internal fun ColumnScope.CatalogueScreen(
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             if (categorie != null) "Pièces disponibles" else if (vehicule != null) "Pièces compatibles" else "Toutes les pièces",
-            modifier = Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = noir
+            modifier = Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Ink
         )
         Box {
             BoutonOption(if (marque.isEmpty()) "Filtres" else "Filtres •", R.drawable.catalogue_filtres) { afficherFiltres = true }
@@ -132,12 +124,12 @@ internal fun ColumnScope.CatalogueScreen(
             Spacer(Modifier.height(8.dp))
             Text(
                 if (vehicule != null) "Aucune pièce compatible" else "Aucune pièce trouvée",
-                fontSize = 19.sp, fontWeight = FontWeight.Bold, color = noir
+                fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Ink
             )
             Text(
                 if (vehicule != null) "Aucun résultat pour la ${vehicule.name} dans le catalogue de démonstration."
                 else "Essayez une autre recherche ou modifiez les filtres.",
-                fontSize = 14.sp, color = gris
+                fontSize = 14.sp, color = Muted
             )
         }
         resultats.forEach { produit ->
@@ -152,25 +144,25 @@ private fun SelecteurVehicule(vehicule: Vehicle?, onClick: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).clickable { onClick() },
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, bordure)
+        colors = CardDefaults.cardColors(containerColor = CardSurface),
+        border = BorderStroke(1.dp, Border)
     ) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(horizontal = 11.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Card(shape = RoundedCornerShape(9.dp), colors = CardDefaults.cardColors(containerColor = fondIcone)) {
+            Card(shape = RoundedCornerShape(9.dp), colors = CardDefaults.cardColors(containerColor = IconBackground)) {
                 Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
                     DesignIcon(R.drawable.ic_accueil_car)
                 }
             }
             Spacer(Modifier.width(11.dp))
             Column(Modifier.weight(1f)) {
-                Text("Votre véhicule", fontSize = 11.sp, color = gris, lineHeight = 13.sp)
+                Text("Votre véhicule", fontSize = 11.sp, color = Muted, lineHeight = 13.sp)
                 Text(vehicule?.name ?: "Aucun véhicule sélectionné", fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold, color = noir, lineHeight = 16.sp)
+                    fontWeight = FontWeight.Bold, color = Ink, lineHeight = 16.sp)
                 if (vehicule != null) {
-                    Text(vehicule.details, fontSize = 12.sp, color = gris, lineHeight = 14.sp)
+                    Text(vehicule.details, fontSize = 12.sp, color = Muted, lineHeight = 14.sp)
                 }
             }
             DesignIcon(R.drawable.ic_accueil_vehicle_chevron)
@@ -183,11 +175,12 @@ private fun BoutonCategorie(titre: String, selectionne: Boolean, onClick: () -> 
     Card(
         modifier = Modifier.width(if (titre == "Climatisation") 92.dp else 76.dp).height(34.dp).clickable { onClick() },
         shape = RoundedCornerShape(11.dp),
-        colors = CardDefaults.cardColors(containerColor = if (selectionne) rouge else grisClair)
+        colors = CardDefaults.cardColors(containerColor = if (selectionne) SwissRed else CardSurface),
+        border = BorderStroke(1.dp, if (selectionne) SwissRed else Border)
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(titre, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                color = if (selectionne) Color.White else noir)
+                color = if (selectionne) Color.White else Ink)
         }
     }
 }
@@ -197,13 +190,13 @@ private fun BoutonOption(titre: String, icone: Int, onClick: () -> Unit) {
     Card(
         modifier = Modifier.height(30.dp).clickable { onClick() },
         shape = RoundedCornerShape(10.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFFAFAFA)),
-        border = BorderStroke(1.dp, bordure)
+        colors = CardDefaults.cardColors(containerColor = CardSurface),
+        border = BorderStroke(1.dp, Border)
     ) {
         Row(Modifier.fillMaxHeight().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             DesignIcon(icone)
             Spacer(Modifier.width(5.dp))
-            Text(titre, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = noir)
+            Text(titre, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Ink)
         }
     }
 }
@@ -214,31 +207,32 @@ private fun CarteProduit(produit: Product, vehicule: Vehicle?, onAjouter: () -> 
     Card(
         modifier = Modifier.fillMaxWidth().heightIn(min = 128.dp),
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = grisClair)
+        colors = CardDefaults.cardColors(containerColor = CardSurface),
+        border = BorderStroke(1.dp, Border)
     ) {
         Row(Modifier.fillMaxWidth().heightIn(min = 128.dp).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Card(shape = RoundedCornerShape(10.dp), colors = CardDefaults.cardColors(containerColor = fondIcone)) {
+            Card(shape = RoundedCornerShape(10.dp), colors = CardDefaults.cardColors(containerColor = IconBackground)) {
                 Box(Modifier.size(86.dp), contentAlignment = Alignment.Center) { DesignIcon(icone) }
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f).height(104.dp)) {
-                Text(produit.name, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = noir, lineHeight = 18.sp)
-                Text(produit.brand, fontSize = 12.sp, color = gris, lineHeight = 14.sp)
+                Text(produit.name, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Ink, lineHeight = 18.sp)
+                Text(produit.brand, fontSize = 12.sp, color = Muted, lineHeight = 14.sp)
                 if (vehicule != null) {
                     Spacer(Modifier.height(3.dp))
                     Text(
                         if (vehicule.id == "toyota-corolla-2020") "✓  Compatibilité simulée" else "✓  Pour ${vehicule.name} ${vehicule.year}",
-                        fontSize = 12.sp, color = gris, lineHeight = 14.sp
+                        fontSize = 12.sp, color = Muted, lineHeight = 14.sp
                     )
                 }
                 Spacer(Modifier.weight(1f))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(prixCatalogue(produit.priceMinorUnits, produit.currency),
-                        modifier = Modifier.weight(1f), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = noir)
+                        modifier = Modifier.weight(1f), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Ink)
                     Card(
                         modifier = Modifier.size(34.dp).clickable { onAjouter() },
                         shape = RoundedCornerShape(10.dp),
-                        colors = CardDefaults.cardColors(containerColor = rouge)
+                        colors = CardDefaults.cardColors(containerColor = SwissRed)
                     ) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             DesignIcon(R.drawable.catalogue_plus, "Ajouter ${produit.name} au panier")

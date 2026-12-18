@@ -27,6 +27,11 @@ import com.example.swiss_auto.data.Product
 import com.example.swiss_auto.ui.accueil.*
 import com.example.swiss_auto.ui.catalogue.prixCatalogue
 import com.example.swiss_auto.ui.catalogue.productIcon
+import com.example.swiss_auto.ui.theme.Border
+import com.example.swiss_auto.ui.theme.CardSurface
+import com.example.swiss_auto.ui.theme.IconBackground
+import com.example.swiss_auto.ui.theme.Muted
+import com.example.swiss_auto.ui.theme.SwissRed
 
 internal enum class CartStep { Cart, Review, Confirmed }
 
@@ -49,7 +54,7 @@ internal fun PanierScreen(
     if (lines.isEmpty()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             if (step == CartStep.Confirmed) {
-                CartTitle("Commande confirmée", "Votre paiement simulé a réussi.")
+                CartTitle("Commande confirmée")
                 CartIllustration(confirmed = true)
                 HomeText(
                     "Merci pour votre commande", 22, Modifier.fillMaxWidth(),
@@ -58,7 +63,7 @@ internal fun PanierScreen(
                 Spacer(Modifier.height(126.dp))
                 CartButton("Retour au panier", onReturn)
             } else {
-                CartTitle("Mon panier", "Retrouvez vos pièces sélectionnées")
+                CartTitle("Mon panier")
                 CartIllustration(confirmed = false)
                 EmptyCart(onExplore)
             }
@@ -92,12 +97,12 @@ private fun CartSummary(
                 HomeText("Récapitulatif de commande", 25, bold = true, lineHeight = 32)
                 Spacer(Modifier.height(28.dp))
             } else {
-                CartTitle("Mon panier", "Retrouvez vos pièces sélectionnées")
+                CartTitle("Mon panier")
                 Spacer(Modifier.height(14.dp))
             }
             HomeText("Articles sélectionnés", 14, bold = true, lineHeight = 20)
             Spacer(Modifier.height(9.dp))
-            val reservedHeight = if (reviewing) 304.dp else 313.dp
+            val reservedHeight = if (reviewing) 304.dp else 292.dp
             Column(
                 Modifier.fillMaxWidth().height((viewport - reservedHeight).coerceAtLeast(138.dp))
                     .verticalScroll(rememberScrollState()),
@@ -108,7 +113,7 @@ private fun CartSummary(
                 }
             }
             Spacer(Modifier.height(if (reviewing) 28.dp else 19.dp))
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFDCE0E5)))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Border))
             Spacer(Modifier.height(15.dp))
             Row(Modifier.fillMaxWidth()) {
                 HomeText("Total", 20, Modifier.weight(1f), bold = true, lineHeight = 27)
@@ -129,18 +134,16 @@ private fun CartSummary(
 }
 
 @Composable
-private fun CartTitle(title: String, subtitle: String) {
+private fun CartTitle(title: String) {
     Spacer(Modifier.height(14.dp))
     HomeText(title, 29, bold = true, lineHeight = 34)
-    Spacer(Modifier.height(5.dp))
-    HomeText(subtitle, 14, color = Muted)
 }
 
 @Composable
 private fun ColumnScope.CartIllustration(confirmed: Boolean) {
     Spacer(Modifier.height(70.dp))
     Box(
-        Modifier.align(Alignment.CenterHorizontally).size(112.dp).background(Tile, CircleShape),
+        Modifier.align(Alignment.CenterHorizontally).size(112.dp).background(CardSurface, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.size(72.dp).background(IconBackground, CircleShape))
@@ -158,7 +161,7 @@ private fun CartButton(label: String, onClick: () -> Unit, outlined: Boolean = f
     val shape = RoundedCornerShape(12.dp)
     Box(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(shape)
-            .background(if (outlined) Color.White else SwissRed)
+            .background(if (outlined) CardSurface else SwissRed)
             .border(1.dp, SwissRed, shape)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -175,7 +178,8 @@ private fun CartCard(line: CartLine, vehicle: Vehicle?, reviewing: Boolean, onRe
     } else {
         "Vérifier compatibilité"
     }
-    Box(Modifier.fillMaxWidth().background(Tile, RoundedCornerShape(12.dp))) {
+    val shape = RoundedCornerShape(12.dp)
+    Box(Modifier.fillMaxWidth().background(CardSurface, shape).border(1.dp, Border, shape)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 128.dp).padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -220,7 +224,7 @@ private fun CartCard(line: CartLine, vehicle: Vehicle?, reviewing: Boolean, onRe
                 Icon(
                     painterResource(R.drawable.ic_vehicle_delete),
                     "Retirer ${product.name}",
-                    tint = Color(0xFF353B42),
+                    tint = Muted,
                 )
             }
         }

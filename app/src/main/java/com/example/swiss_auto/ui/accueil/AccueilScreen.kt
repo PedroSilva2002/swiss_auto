@@ -29,12 +29,16 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.compose.NavHost
@@ -47,13 +51,18 @@ import com.example.swiss_auto.ui.panier.PanierScreen
 import com.example.swiss_auto.ui.panier.CartStep
 import com.example.swiss_auto.ui.panier.removeCartProduct
 import com.example.swiss_auto.ui.catalogue.CatalogueScreen
+import com.example.swiss_auto.ui.theme.AppBackground
+import com.example.swiss_auto.ui.theme.Border
+import com.example.swiss_auto.ui.theme.Burgundy
+import com.example.swiss_auto.ui.theme.CardSurface
+import com.example.swiss_auto.ui.theme.IconBackground
+import com.example.swiss_auto.ui.theme.Ink
+import com.example.swiss_auto.ui.theme.Muted
+import com.example.swiss_auto.ui.theme.SwissRed
 
-private val Ink = Color(0xFF20242A)
-internal val Muted = Color(0xFF545B65)
-private val Border = Color(0xFFDCE0E5)
-internal val IconBackground = Color(0xFFE8EBEF)
-internal val Tile = Color(0xFFF4F5F7)
-internal val SwissRed = Color(0xFFC8102E)
+private val VehicleBackground = Color(0xFF34262B)
+private val VehicleIconBackground = Color(0xFF58313E)
+private val VehicleAccent = Color(0xFFEED4DA)
 
 internal data class Category(val id: String, val label: String, @DrawableRes val icon: Int)
 
@@ -130,7 +139,7 @@ fun AccueilScreen() {
     }
 
     Scaffold(
-        containerColor = Color.White,
+        containerColor = AppBackground,
         contentColor = Ink,
         bottomBar = {
             HomeNavigation(
@@ -261,23 +270,17 @@ private fun PageContent(
     onNotifications: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val viewportHeight = maxHeight
-        Column(
-            Modifier.fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .heightIn(min = viewportHeight)
-                .padding(horizontal = 16.dp),
-        ) {
-            Spacer(Modifier.height(12.dp))
-            SwissAutoHeader(onHome, onNotifications)
-            content()
-        }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+    ) {
+        Spacer(Modifier.height(12.dp))
+        SwissAutoHeader(onHome, onNotifications)
+        content()
     }
 }
 
 @Composable
-private fun ColumnScope.AccueilContent(
+private fun AccueilContent(
     query: String,
     onQueryChange: (String) -> Unit,
     vehicle: Vehicle?,
@@ -285,41 +288,62 @@ private fun ColumnScope.AccueilContent(
     onCatalogue: (String?, String) -> Unit,
     onBarcode: () -> Unit,
 ) {
+    Spacer(Modifier.height(24.dp))
+    Text(
+        text = buildAnnotatedString {
+            append("Trouvez les pièces\n")
+            withStyle(SpanStyle(color = Burgundy)) { append("pour votre voiture") }
+        },
+        modifier = Modifier.semantics { heading() },
+        style = TextStyle(
+            color = Ink,
+            fontSize = 34.sp,
+            fontWeight = FontWeight.Bold,
+            lineHeight = 38.sp,
+            letterSpacing = (-0.8).sp,
+        ),
+    )
     Spacer(Modifier.height(20.dp))
-    HomeText("Trouvez les pièces\npour votre voiture", 29, bold = true, lineHeight = 33)
-    Spacer(Modifier.height(19.dp))
     SearchField(query, onQueryChange, { onCatalogue(null, query) }, onBarcode)
 
-    Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.height(12.dp))
     VehicleCard(vehicle, onVehicle)
 
-    Spacer(Modifier.height(28.dp))
+    Spacer(Modifier.height(20.dp))
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        HomeText("Catégories populaires", 19, Modifier.weight(1f), bold = true, lineHeight = 22)
+        HomeText(
+            "Catégories populaires", 20, Modifier.weight(1f).semantics { heading() },
+            bold = true, lineHeight = 24,
+        )
         Row(
-            Modifier.clickable(role = Role.Button) { onCatalogue(null, "") }.padding(end = 3.dp),
+            Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp))
+                .clickable(role = Role.Button) { onCatalogue(null, "") }.padding(start = 10.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            HomeText("Voir tout", 12, bold = true, color = Muted)
-            DesignIcon(R.drawable.ic_accueil_category_chevron)
+            HomeText("Voir tout", 13, bold = true, color = Burgundy)
+            Spacer(Modifier.width(4.dp))
+            Icon(painterResource(R.drawable.ic_accueil_category_chevron), null, tint = Burgundy)
         }
     }
 
-    Spacer(Modifier.height(18.dp))
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        categories.chunked(4).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { category ->
-                    CategoryCard(category, Modifier.weight(1f)) { onCatalogue(category.id, "") }
+    Spacer(Modifier.height(6.dp))
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = if (maxWidth >= 700.dp) 4 else 2
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            categories.chunked(columns).forEach { row ->
+                Row(
+                    Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    row.forEach { category ->
+                        CategoryCard(category, Modifier.weight(1f)) { onCatalogue(category.id, "") }
+                    }
                 }
             }
         }
     }
 
-    Spacer(Modifier.height(32.dp))
-    Spacer(Modifier.weight(1f))
-    CatalogueButton("Voir le catalogue") { onCatalogue(null, "") }
-    Spacer(Modifier.height(38.dp))
+    Spacer(Modifier.height(20.dp))
 }
 
 @Composable
@@ -379,7 +403,8 @@ private fun VehiclePicker(
         }
         savedVehicles.forEach { vehicle ->
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 62.dp).clip(shape).border(1.dp, Border, shape),
+                Modifier.fillMaxWidth().heightIn(min = 62.dp).clip(shape)
+                    .background(CardSurface).border(1.dp, Border, shape),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(
@@ -490,69 +515,82 @@ internal fun SearchField(
     placeholder: String = "Rechercher une pièce, une référence..."
 ) {
     val focus = LocalFocusManager.current
+    val shape = RoundedCornerShape(14.dp)
     Row(
-        Modifier.fillMaxWidth().height(44.dp).border(1.dp, Border, RoundedCornerShape(11.dp))
-            .padding(start = 11.dp, end = 6.dp),
+        Modifier.fillMaxWidth().heightIn(min = 50.dp).clip(shape)
+            .background(CardSurface).border(1.dp, Border, shape).padding(start = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        DesignIcon(R.drawable.ic_accueil_search)
-        Spacer(Modifier.width(7.dp))
+        Icon(painterResource(R.drawable.ic_accueil_search), null, tint = Muted)
+        Spacer(Modifier.width(9.dp))
         BasicTextField(
             value = query,
             onValueChange = onChange,
             modifier = Modifier.weight(1f).semantics { contentDescription = "Rechercher une pièce ou une référence" },
             singleLine = true,
-            textStyle = TextStyle(color = Ink, fontSize = 12.sp),
+            textStyle = TextStyle(color = Ink, fontSize = 13.sp),
             cursorBrush = SolidColor(SwissRed),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { focus.clearFocus(); onSearch() }),
             decorationBox = { input ->
                 Box(Modifier.fillMaxWidth()) {
                     if (query.isEmpty()) {
-                        HomeText(placeholder, 12, color = Muted, singleLine = true)
+                        HomeText(placeholder, 13, color = Muted, singleLine = true)
                     }
                     input()
                 }
             },
         )
-        Box(Modifier.size(36.dp).clickable(role = Role.Button, onClick = onBarcode), contentAlignment = Alignment.Center) {
-            DesignIcon(R.drawable.ic_accueil_barcode, "Code-barres")
+        IconButton(onClick = onBarcode) {
+            Icon(painterResource(R.drawable.ic_accueil_barcode), "Code-barres", tint = Burgundy)
         }
     }
 }
 
 @Composable
 private fun VehicleCard(vehicle: Vehicle?, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(12.dp)
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 62.dp).clip(shape).border(1.dp, Border, shape)
-            .clickable(role = Role.Button, onClick = onClick).padding(start = 11.dp, end = 14.dp),
+        Modifier.fillMaxWidth().heightIn(min = 76.dp).clip(RoundedCornerShape(16.dp))
+            .background(VehicleBackground).clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(40.dp).background(IconBackground, RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
-            DesignIcon(R.drawable.ic_accueil_car)
+        Box(
+            Modifier.size(44.dp).background(VehicleIconBackground, RoundedCornerShape(11.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(painterResource(R.drawable.ic_accueil_car), null, tint = VehicleAccent)
         }
-        Spacer(Modifier.width(11.dp))
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            HomeText("Votre véhicule", 14, bold = true)
-            HomeText(vehicle?.let { "${it.name} · ${it.details}" } ?: "Aucun véhicule sélectionné", 12, color = Muted)
+            HomeText("Votre véhicule", 16, bold = true, color = CardSurface)
+            HomeText(
+                vehicle?.let { "${it.name} · ${it.details}" } ?: "Choisir un véhicule",
+                13, color = VehicleAccent,
+            )
         }
-        DesignIcon(R.drawable.ic_accueil_vehicle_chevron)
+        Spacer(Modifier.width(8.dp))
+        Icon(painterResource(R.drawable.ic_accueil_vehicle_chevron), null, tint = VehicleAccent)
     }
 }
 
 @Composable
 private fun CategoryCard(category: Category, modifier: Modifier, onClick: () -> Unit) {
-    Column(
-        modifier.heightIn(min = 110.dp).clip(RoundedCornerShape(11.dp)).background(Tile)
-            .clickable(role = Role.Button, onClick = onClick).padding(top = 22.dp, bottom = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        modifier.heightIn(min = 84.dp).fillMaxHeight().clip(shape)
+            .background(CardSurface).border(1.dp, Border, shape)
+            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 11.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(40.dp).background(IconBackground, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-            DesignIcon(category.icon)
+        Box(
+            Modifier.size(40.dp).background(IconBackground, RoundedCornerShape(11.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(painterResource(category.icon), null, Modifier.size(25.dp), tint = Burgundy)
         }
-        Spacer(Modifier.height(3.dp))
-        HomeText(category.label, 11, bold = true, align = TextAlign.Center)
+        Spacer(Modifier.width(9.dp))
+        HomeText(category.label, 14, bold = true, lineHeight = 18)
     }
 }
 
@@ -565,7 +603,7 @@ private fun HomeNavigation(
     onCatalogue: () -> Unit,
     onCart: () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding()) {
+    Column(Modifier.fillMaxWidth().background(CardSurface).navigationBarsPadding()) {
         HorizontalDivider(color = Border)
         Row(Modifier.fillMaxWidth().height(66.dp).selectableGroup()) {
             HomeTab("Accueil", R.drawable.ic_accueil_home, !cartActive && !catalogueActive, Modifier.weight(1f), onHome)
@@ -583,16 +621,16 @@ private fun HomeTab(label: String, @DrawableRes icon: Int, active: Boolean, modi
     ) {
         Box(
             Modifier.size(56.dp, 31.dp).background(
-                if (active) SwissRed else Color.Transparent,
+                if (active) IconBackground else Color.Transparent,
                 RoundedCornerShape(15.dp),
             ),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(icon), contentDescription = null, tint = if (active) Color.White else Muted)
+            Icon(painterResource(icon), contentDescription = null, tint = if (active) Burgundy else Muted)
             if (nombreArticles > 0) {
                 Box(
                     Modifier.align(Alignment.TopEnd).size(17.dp)
-                        .background(SwissRed, RoundedCornerShape(9.dp)).border(1.dp, Color.White, RoundedCornerShape(9.dp)),
+                        .background(SwissRed, RoundedCornerShape(9.dp)).border(1.dp, CardSurface, RoundedCornerShape(9.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     HomeText(if (nombreArticles > 99) "99+" else nombreArticles.toString(), 9, bold = true, color = Color.White)
@@ -600,7 +638,7 @@ private fun HomeTab(label: String, @DrawableRes icon: Int, active: Boolean, modi
             }
         }
         Spacer(Modifier.height(4.dp))
-        HomeText(label, 11, bold = active, color = if (active) Ink else Color(0xFF606872))
+        HomeText(label, 11, bold = active, color = if (active) Burgundy else Muted)
     }
 }
 
