@@ -2,10 +2,11 @@ package com.example.swiss_auto.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
-
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+internal val AppBackground = Color(0xFFFAF6F2)
+internal val CardSurface = Color(0xFFFFFCFA)
+internal val Border = Color(0xFFD9C7C1)
+internal val IconBackground = Color(0xFFF4E3E5)
+internal val Ink = Color(0xFF2D2326)
+internal val Muted = Color(0xFF635453)
+internal val SwissRed = Color(0xFFC8102E)
+internal val Burgundy = Color(0xFF8E2036)
